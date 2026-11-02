@@ -24,8 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026071400;
-$plugin->requires  = 2024100100;
+$plugin->version   = 2026110200;
+$plugin->requires  = 2026100500;
+$plugin->supported = [503, 503];
 $plugin->maturity = MATURITY_STABLE;
 $plugin->component = 'local_information_center';
-$plugin->release = '2.0.3';
+$plugin->release = '2.1.0';

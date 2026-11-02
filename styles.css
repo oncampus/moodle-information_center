@@ -67,3 +67,32 @@
     position: absolute;
     bottom: 0.75rem;
 }
+
+/* Glocke und Zähler am Infocenter-Link in der Hauptnavigation. */
+.primary-navigation a[href$="/local_information_center/inbox"]::before,
+.moremenu a[href$="/local_information_center/inbox"]::before,
+.drawer-primary a[href$="/local_information_center/inbox"]::before {
+    content: "\f0f3";
+    font: var(--fa-font-solid);
+    margin-right: 0.35rem;
+}
+
+/* Ohne gesetzte Eigenschaft --infocenter-unread entsteht kein Zähler. */
+.primary-navigation a[href$="/local_information_center/inbox"]::after,
+.moremenu a[href$="/local_information_center/inbox"]::after,
+.drawer-primary a[href$="/local_information_center/inbox"]::after {
+    content: var(--infocenter-unread);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    padding: 0 0.3rem;
+    margin-left: 0.25rem;
+    border-radius: 0.6rem;
+    background-color: #ca3120;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+}

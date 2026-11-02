@@ -21,7 +21,6 @@ use core\clock;
 use core\di;
 use core\hook\di_configuration;
 use core\hook\navigation\primary_extend;
-use core\output\html_writer;
 use local_information_center\notification\contracts\NotificationCategory;
 use local_information_center\notification\contracts\NotificationManager;
 use local_information_center\notification\contracts\NotificationsRead;
@@ -84,7 +83,7 @@ class hook_callbacks {
      * @param primary_extend $hook the primary_extend hook object
      */
     public static function extend_primary_navigation(primary_extend $hook): void {
-        global $USER;
+        global $PAGE, $USER;
 
         if (
             !has_any_capability([
@@ -101,28 +100,24 @@ class hook_callbacks {
         $readmng = di::get(NotificationsRead::class);
         $unread = $readmng->count_unread($USER->id);
 
-        // Badge (only when there are unread items).
-        $badge = '';
+        // Plain text label, since Moodle 5.3 renders top-level nav labels as text (bell and badge are in styles.css).
+        $node = navigation_node::create(
+            get_string('overview:title', 'local_information_center'),
+            paths::user_dashboard(),
+            navigation_node::TYPE_CUSTOM,
+            null,
+            'local_information_center'
+        );
+
+        // Badge only when there are unread items, its text is handed to styles.css as a custom property.
         if ($unread > 0) {
-            $badge = html_writer::span(
-                $unread,
-                'infocenter-count-container',
-                ['aria-label' => get_string('navigationnode:unreadcount', 'local_information_center', $unread)]
+            $node->title = get_string('navigationnode:unreadcount', 'local_information_center', $unread);
+            $PAGE->requires->js_init_code(
+                "document.documentElement.style.setProperty('--infocenter-unread', " .
+                json_encode('"' . ($unread > 99 ? '99+' : $unread) . '"') . ");"
             );
         }
 
-        // Bell icon wrapped so we can absolutely-position the badge relative to it.
-        $icon = html_writer::tag('i', '', ['class' => 'ml-1 fa-solid fa-bell', 'aria-hidden' => 'true']);
-        $iconwithbadge = html_writer::span($icon . $badge, 'position-relative d-inline-block');
-
-        // Final label text.
-        $label = get_string('overview:title', 'local_information_center') . $iconwithbadge;
-
-        // Target URL.
-        $url = paths::user_dashboard();
-
-        // Create and add node.
-        $node = navigation_node::create($label, $url);
         $hook->get_primaryview()->add_node($node);
     }
 }
