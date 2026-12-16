@@ -1,0 +1,23 @@
+name: Release Plugin version to Moodle Marketplace
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to be released (e.g. v1.4.0)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release-to-marketplace:
+    # Pinned to a commit so that changes in moodlehq/moodle-plugin-release are reviewed before they run with our token.
+    uses: moodlehq/moodle-plugin-release/.github/workflows/moodle-release.yml@7c56bd9ce7b0a3125459924e7bd08570d41b9aa3
+    with:
+      tag: ${{ inputs.tag }}
+    secrets:
+      MOODLE_MARKETPLACE_TOKEN: ${{ secrets.MOODLE_MARKETPLACE_TOKEN }}
