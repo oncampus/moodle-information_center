@@ -1,0 +1,51 @@
+name: Release Plugin version to Moodle Marketplace
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to be released (e.g. v1.4.0)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check-tag:
+    # Only versions that went through a pull request are released: the tagged commit must be part of a stable branch.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that the tag is on a stable branch
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if ! git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}" >/dev/null; then
+            echo "::error::Tag ${TAG} does not exist."
+            exit 1
+          fi
+
+          BRANCHES=$(git branch -r --contains "refs/tags/${TAG}" --format='%(refname:lstrip=3)' | grep -E '^MOODLE_[0-9]+_STABLE$' || true)
+          if [[ -z "${BRANCHES}" ]]; then
+            echo "::error::Tag ${TAG} is not on a MOODLE_*_STABLE branch. Only merged versions are released."
+            exit 1
+          fi
+
+          echo "Tag ${TAG} is on: ${BRANCHES//$'\n'/, }"
+
+  release-to-marketplace:
+    needs: check-tag
+    # Pinned to a commit so that changes in moodlehq/moodle-plugin-release are reviewed before they run with our token.
+    uses: moodlehq/moodle-plugin-release/.github/workflows/moodle-release.yml@7c56bd9ce7b0a3125459924e7bd08570d41b9aa3
+    with:
+      tag: ${{ inputs.tag }}
+    secrets:
+      MOODLE_MARKETPLACE_TOKEN: ${{ secrets.MOODLE_MARKETPLACE_TOKEN }}
